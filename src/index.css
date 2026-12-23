@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-canvas: #060b08;
+  --color-canvas-deep: #040706;
+  --color-canvas-raised: #0d1410;
+  --color-ink: #eef1e6;
+  --color-sage: #d1d9c4;
+  --color-muted: #98a294;
+  --color-dim: #667064;
+  --color-crimson: #9f2222;
+  --color-accent: #d1d9c4;
+}
+
+html {
+  background-color: #060b08;
+  color: #eef1e6;
+  scroll-behavior: smooth;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #060b08;
+  color: #eef1e6;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.font-micro {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hairline {
+  border-color: rgba(238, 241, 230, 0.14);
+}
+
+.circle-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgba(238, 241, 230, 0.28);
+  background: rgba(6, 11, 8, 0.35);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+}
+
+.group:hover .circle-arrow,
+.circle-arrow:hover {
+  background: #eef1e6;
+  border-color: #eef1e6;
+  color: #060b08;
+  transform: translate(2px, -2px);
+}
+
+.nav-glass {
+  background: linear-gradient(180deg, rgba(4, 13, 9, 0.96) 0%, rgba(4, 11, 8, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(238, 241, 230, 0.09);
+}
+
+.section-veil {
+  background: linear-gradient(180deg, rgba(6, 11, 8, 0.12) 0%, rgba(6, 11, 8, 0.34) 50%, rgba(6, 11, 8, 0.18) 100%);
+}
+
+::selection {
+  background: #d1d9c4;
+  color: #060b08;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #060b08;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(209, 217, 196, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(209, 217, 196, 0.45);
+}
+
+/* Ensure admin route still looks crisp and legible */
+.admin-shell {
+  background: #0b100d;
+  color: #eef1e6;
+}

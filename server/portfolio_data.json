@@ -1,0 +1,228 @@
+{
+  "settings": {
+    "email": "workaryan599@gmail.com",
+    "github": "https://github.com/gupta-aryan05",
+    "linkedin": "https://www.linkedin.com/in/aryan-gupta-27403b37a/",
+    "location": "Ambala",
+    "photo": "",
+    "resume": ""
+  },
+  "projects": [
+    {
+      "id": "civic-bridge-ai",
+      "title": "CivicBridge AI",
+      "category": "AI / ML",
+      "description": "AI-powered civic assistance platform that converts unstructured citizen complaints (text and photos) into structured, Zod-verified, actionable civic drafts using Google Gemini.",
+      "tags": [
+        "JavaScript",
+        "React",
+        "Node.js",
+        "Express",
+        "Google Gemini",
+        "Zod",
+        "Vite"
+      ],
+      "github": "https://github.com/gupta-aryan05/civic-bridge-ai",
+      "demo": "",
+      "image": "",
+      "readme": "# CivicBridge AI\n\n> **From Chaos to Action – The Gemini Life Bridge**  \n> An AI-powered civic assistance platform that converts messy, unstructured citizen complaints (text and/or photos) into structured, Zod-verified, actionable civic drafts using **Google Gemini** (`@google/genai`).\n\n---\n\n## Key Features\n\n1. **Executive SaaS Dashboard**: Total reports processed, category breakdown across 6 civic categories, recent complaints, and quick action triggers.\n2. **Multimodal Smart Complaint Input**: Submit natural-language complaints and optional photo evidence (`JPG`, `PNG`, `WEBP`, up to `5 MB`).\n3. **Google Gemini Processing (`@google/genai`)**: Extracts title, category, summary, urgency, structured details, missing information, and recommended next steps as strict JSON.\n4. **Output Verification Engine (`Zod` + Guardrails)**:\n   - Validates all required fields against a strict Zod schema.\n   - Enforces allowed `category` and `urgency` values.\n   - Detects missing or vague/relative locations (e.g., `\"near my college\"`) and asks for clarification instead of inventing addresses.\n   - Separates verified user-grounded facts from AI risk inferences.\n   - Never claims that a complaint has been officially submitted to municipal authorities.\n5. **Interactive Results & Clarification**: Review verification audit checks, answer missing-location prompts to re-verify live with Gemini, and track your recommended action checklist.\n6. **Complaint History (`localStorage`)**: Search, filter by category or verification status, view full reports, and delete entries.\n\n---\n\n## Project Structure\n\n```text\ncivic-bridgeai/\n├── package.json\n├── .env.example\n├── Dockerfile\n├── backend/\n│   ├── package.json\n│   ├── tests/verification.test.js\n│   └── src/\n│       ├── index.js\n│       ├── app.js\n│       ├── config/env.js\n│       ├── middleware/\n│       │   ├── error.middleware.js\n│       │   └── upload.middleware.js\n│       ├── routes/\n│       │   ├── complaint.routes.js\n│       │   └── health.routes.js\n│       ├── schemas/complaint.schema.js\n│       └── services/\n│           ├── gemini.service.js\n│           └── verification.service.js\n└── frontend/\n    ├── package.json\n    ├── index.html\n    ├── vite.config.js\n    └── src/\n        ├── App.jsx\n        ├── index.css\n        ├── constants/civic.js\n        ├── services/\n        │   ├── api.js\n        │   └── storage.js\n        ├── components/\n        └── pages/\n```\n\n---\n\n## Local Setup & Running\n\n### Prerequisites\n- **Node.js v20+** (v22 recommended) and **npm**\n- A **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/)\n\n### 1. Install Dependencies\n```bash\nnpm install\nnpm run install:all\n```\n\n### 2. Configure Environment Variables\n```bash\ncp .env.example .env\n```\nEdit `.env` and set your backend-only `GEMINI_API_KEY`:\n```env\nPORT=8080\nNODE_ENV=development\nGEMINI_API_KEY=your_actual_gemini_api_key\nGEMINI_MODEL=gemini-3.5-flash-lite\nCORS_ORIGIN=http://localhost:5173\nMAX_UPLOAD_MB=5\n```\n> **Security Note:** Never prefix `GEMINI_API_KEY` with `VITE_` or place it inside `frontend/`. The API key is read exclusively by the Express backend.\n\n### 3. Run Verification Unit Tests\n```bash\nnpm --prefix backend test\n```\n\n### 4. Start Development Servers\n```bash\nnpm run dev\n```\n- Frontend (Vite): `http://localhost:5173`\n- Backend (Express API): `http://localhost:8080`\n- Health Check: `http://localhost:8080/api/health`\n\n### 5. Test Production Build Locally\n```bash\nnpm run build\nnpm start\n```\nOpen `http://localhost:8080` — Express will serve both the API and the compiled React SPA.\n\n---\n\n## Deploying to Google Cloud Run (Prepared, Not Yet Executed)\n\nThe repository includes a multi-stage `Dockerfile`, `process.env.PORT` support, `/healthz` and `/api/health` endpoints, and Express static serving of `frontend/dist`.\n\n### Option A: Deploy directly from source (`gcloud run deploy`)\n1. Authenticate and select your Google Cloud project:\n   ```bash\n   gcloud auth login\n   gcloud config set project YOUR_GCP_PROJECT_ID\n   ```\n2. Enable required APIs:\n   ```bash\n   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com\n   ```\n3. Store your Gemini API key securely in Secret Manager:\n   ```bash\n   printf \"YOUR_GEMINI_API_KEY\" | gcloud secrets create gemini-api-key --data-file=-\n   ```\n4. Build and deploy to Cloud Run:\n   ```bash\n   gcloud run deploy civic-bridge-ai \\\n     --source . \\\n     --region us-central1 \\\n     --allow-unauthenticated \\\n     --port 8080 \\\n     --set-env-vars NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite,MAX_UPLOAD_MB=5 \\\n     --set-secrets GEMINI_API_KEY=gemini-api-key:latest\n   ```\n\n### Option B: Build container image locally/Cloud Build and deploy\n```bash\ngcloud builds submit --tag gcr.io/YOUR_GCP_PROJECT_ID/civic-bridge-ai\ngcloud run deploy civic-bridge-ai \\\n  --image gcr.io/YOUR_GCP_PROJECT_ID/civic-bridge-ai \\\n  --region us-central1 \\\n  --allow-unauthenticated \\\n  --port 8080 \\\n  --set-env-vars NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite,MAX_UPLOAD_MB=5 \\\n  --set-secrets GEMINI_API_KEY=gemini-api-key:latest\n```"
+    },
+    {
+      "id": "raahi-ai-explore-local",
+      "title": "RAAHI — Explore Local",
+      "category": "AI / ML",
+      "description": "AI-powered gamified local tourism and heritage discovery platform featuring mystery quests, grounded quizzes, XP/badges, Google Maps integration, and Gemini-generated trails.",
+      "tags": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Google Gemini",
+        "Google Maps"
+      ],
+      "github": "https://github.com/gupta-aryan05/raahi-ai-explore-local",
+      "demo": "",
+      "image": "",
+      "readme": "# RAAHI — Beyond Maps. Into Stories.\n\nWorking hackathon MVP for **Explore Local**: local heritage discovery, mystery quests, grounded quiz answers, XP/badges, Google Maps search and directions, and optional Gemini-generated trails plus real destination Q&A.\n\n## Quick start\n\nRequires Node.js 20+ and internet for the initial npm install.\n\n```bash\nnpm install\ncp .env.example .env\n# Put your real GEMINI_API_KEY in .env (optional for offline trail mode)\nnpm run dev\n```\n\nVisit **http://localhost:5173**. The API runs on port 3001. `npm run dev` starts both services.\n\n## Tests and build\n\n```bash\nnpm test\nnpm run build\n```\n\nFor production (after building): `NODE_ENV=production npm start` runs the API and serves React's compiled static assets on `http://localhost:3001`. Provide `GEMINI_API_KEY` through your deployment provider's server environment settings; never publish `.env` or use `VITE_GEMINI_API_KEY`.\n\n## Features\n\n- `/` cinematic landing page and resume trail\n- `/discover` 12 Haryana Tourism source-linked destinations with city, category and hidden-gem filtering\n- `/places/:slug` verified facts, source, Google Maps search, and **real Gemini Ask the Place** chat when configured\n- `/plan` personalized local trail generator, AI if available / clearly labeled curated offline if not\n- `/trail/:id` consecutive mystery stops, manual arrival, scored quiz unlocking, Google Maps directions, restart/resume\n- `/passport` persisted XP, achievements, trail history\n- Supports Ambala, Kurukshetra and Panchkula as locally clustered trail starts.\n\n## Limitations and integrity\n\n- The images are **illustrative Unsplash source images**, not asserted to depict their named places. Replace these with permission-cleared, location-specific images before public launch. Remote imagery may not load offline.\n- Each included destination is linked to an official Haryana Tourism destination page. Some facts are city-level summaries. Verify all details before travel.\n- The illustrative `visit` durations and 25-minute inter-stop buffer are **heuristic allowances, not measured travel times**. Selection does not guarantee a feasible drive or walk route.\n- **Entry fees, transport costs, opening hours, road conditions, access and exact coordinates are not verified**; the app does not invent them or claim its itineraries satisfy a real financial budget. INR input is guidance only.\n- No GPS or real arrival verification: visitors self-confirm that they arrived.\n- Score state lives in browser localStorage and is therefore not tamper-resistant or synchronized across devices. No real-money rewards.\n- AI clues are validated against allowed curated destination IDs and official quiz questions; if Gemini fails, the offline fallback is explicitly labeled. Ask the Place does **not** pretend to be AI when unavailable.\n- Live Gemini API requests have **not been verified** in this environment without a real user-provided key.\n- Not a certified production tourism or travel-safety service; add comprehensive rate limiting, security monitoring and data governance for significant public traffic.\n\n## Data\n\n`shared/places.js` is the single curated destination dataset. Each place contains official source links, basic context, a correct quiz question and verified answer. To add new regions, add source-verified entries with city/region, source and quiz, then extend `shared/trails.js` city allowlist.\n\n## Deployment\n\nBuild and deploy the **Node server** and the compiled **dist/** folder together to a host supporting Node 20+. Static-only hosting will not serve the Gemini endpoints; offline trail generation remains possible, but Ask the Place will require the backend.\n\n\n## RAAHI 3.0 — first upgrade increment\n\n- All-India data foundation: curated Agra and Jaipur stops alongside the original Haryana data, with source links. The mystery trail engine now supports all curated cities.\n- New `/wallet` planning allowance calculator, with explicit unknown ticket charges and automated arithmetic tests.\n- New `/food` regional dish guide with saved food ideas, no fabricated restaurant listings.\n- Cinematic green/gold design refresh and homepage shortcut dock.\n- All unrelated stock place thumbnails were replaced with branded placeholders until a correctly identified and reusable photo can be sourced. The homepage hero uses a decorative Unsplash image, not a site-specific destination card.\n- The original trail/passport storage key `raahi-v1-records` remains unchanged.\n- This is **not yet the complete all-states 3.0 release**. Still required: authenticated destination imagery, deeper multi-state content, trip-aware food stops, adaptive replanning, and end-to-end browser testing."
+    },
+    {
+      "id": "routelab",
+      "title": "RouteLab",
+      "category": "Algorithms",
+      "description": "Interactive algorithm workbench and visualizer for pathfinding (BFS, DFS, Dijkstra, A*) and sorting algorithms on editable weighted terrains with step-by-step playback.",
+      "tags": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Canvas",
+        "Algorithms"
+      ],
+      "github": "https://github.com/gupta-aryan05/routelab",
+      "demo": "https://gupta-aryan05.github.io/routelab/",
+      "image": "",
+      "readme": "# RouteLab\n\n**An interactive algorithm workbench — build the terrain, choose a strategy, and watch the algorithm think.**\n\nRouteLab is an original, dependency-free browser project with four pathfinding algorithms and four sorting algorithms. It uses a cream-and-forest interface, editable weighted terrain, and event-by-event playback rather than a static animation.\n\n## Quick start\n\nOpen `index.html` in a modern browser. No install, build step, API key, or backend is required.\n\nOptional local server:\n\n```sh\npython3 -m http.server 8000\n```\n\nThen open `http://localhost:8000`. Google Fonts is optional; without internet the application uses fallback fonts and remains functional.\n\n## Features\n\n- **Pathfinding:** breadth-first search, depth-first search, Dijkstra, and A* with Manhattan distance.\n- **Editable 31 × 17 grid:** paint walls, erase terrain, add cost-5 cells, and relocate start/goal.\n- **Presets:** staggered walls, randomized depth-first maze, random walls with a guaranteed clear route, and empty grid.\n- **Sorting:** bubble, selection, insertion, and last-pivot quick sort.\n- **Input patterns:** random, reversed, nearly sorted, and duplicate-heavy arrays, from 8 to 64 items.\n- **Playback:** run/pause, resume, single-event step, replay, reset trace, and adjustable speed.\n- **Metrics:** visited nodes, path steps and cost; comparisons and array writes; computation time excluding animation.\n- **Learning guide:** strategies, complexity, guarantees, and trade-offs.\n- **Input support:** mouse, touch, keyboard grid editing, labeled controls, and responsive layout.\n\n## Repository layout\n\n```text\nindex.html       Complete app: semantic HTML, CSS, algorithm core, UI controller\ntests.cjs        Deterministic algorithm checks, runnable with Node.js\npackage.json     npm test shortcut (no dependencies)\nREADME.md        Setup, algorithm notes, architecture, deployment\nLICENSE          MIT license for this original implementation\n.gitignore       Local and generated files to exclude\n.nojekyll        Serve directly on GitHub Pages\n```\n\n## Architecture\n\nThe app is intentionally easy to run and study: one static HTML entry point, no framework, no bundler. Inside it:\n\n1. `algorithm-core` contains pure functions: `findPath`, `sortTrace`, `makeMaze`, and a stable-tie binary min-heap. These do not access the DOM.\n2. `app-code` owns the grid, input values, pointer/keyboard interactions, rendering, playback, and settings.\n3. Pathfinding produces a visited-order trace and the reconstructed route. Sorting produces snapshots with active indices and counters.\n4. A `requestAnimationFrame` loop consumes those events at a configurable rate. Pausing stops the loop without losing progress.\n5. Changing terrain or settings invalidates the trace. Reset keeps the terrain or original array; it does not continue from partially sorted data.\n\nFor a larger app, split the two scripts and stylesheet into separate files or migrate them into modules. The current structure prioritizes zero-setup hosting and straightforward experimentation.\n\n## Algorithm details\n\n| Algorithm | Weight handling / guarantee | Time complexity |\n|---|---|---|\n| BFS | Fewest edges, ignores weights when searching | O(V + E) |\n| DFS | Finds a reachable route, not necessarily shortest | O(V + E) |\n| Dijkstra | Minimum total entry cost | O((V + E) log V) |\n| A* | Minimum total entry cost using Manhattan distance | O((V + E) log V) on this consistent-heuristic grid |\n| Bubble | Stable; early exit if no swaps | O(n²) worst, O(n) best |\n| Selection | In-place; not stable | O(n²) |\n| Insertion | Stable; shifts larger elements | O(n²) worst, O(n) best |\n| Quick | Iterative; last-element pivot; not stable | O(n log n) average, O(n²) worst |\n\nGrid moves are orthogonal only. Entering a normal cell costs 1; entering weighted terrain costs 5. The start costs 0. Start and goal cannot overlap in the UI and are always normal terrain. Reported cost uses the terrain even for BFS/DFS, so a fewest-step BFS route may be more expensive than a Dijkstra route. An unreachable goal is explicitly reported as no route.\n\nComparisons count value comparisons. Writes count array assignments; a swap counts as two writes. Writes to temporary variables do not count. The sorting visualizer stores array snapshots for playback, so its memory use is higher than that of an uninstrumented algorithm. The grid and array limits keep this demonstration bounded. Small compute-time measurements include instrumentation and vary by device; they are not rigorous benchmarks.\n\n## Tests\n\nInstall Node.js 18 or newer, then run:\n\n```sh\nnpm test\n# or\nnode tests.cjs\n```\n\nNo `npm install` is necessary. Tests read the exact algorithm core from `index.html`, rather than testing a separate implementation. They cover heap priority, reachable and unreachable paths, weighted detours, start-equals-goal, randomized path correctness against an independent reference, maze connectivity, sorting edge cases, duplicate values, and deterministic random arrays.\n\n## Publish on GitHub Pages\n\n1. Create a repository named `routelab` (or another name you prefer).\n2. Upload the **contents** of the extracted project folder. `index.html` must be at the repository root, not one directory deeper.\n3. Commit the files to your `main` branch.\n4. In the repository, open **Settings → Pages**.\n5. Under **Build and deployment**, select **Deploy from a branch**.\n6. Select **main** and **/(root)**, then save.\n7. Wait for GitHub's deployment to complete and use the URL shown in Pages.\n\nThe included `.nojekyll` file avoids a Jekyll build. Keep it when uploading. Nothing in this download publishes automatically or connects to your account.\n\n## Suggested repository description\n\nInteractive pathfinding and sorting visualizer with A*, Dijkstra, BFS, DFS, maze generation, weighted terrain, and step-by-step playback. Built with vanilla JavaScript and Canvas.\n\nSuggested topics: `algorithms`, `pathfinding`, `sorting`, `dsa`, `javascript`, `canvas`, `visualization`, `github-pages`.\n\n## Design and provenance\n\nConcept inspiration: tpSpace's Algorithms-Visualizer, which combines book sorting and a drawable pathfinder. RouteLab's implementation, layout, branding, and visual assets were newly authored with AI assistance; no source code or images from that repository were copied. Review and personalize it before presenting it as portfolio work.\n\nOriginal reference: https://tpspace.github.io/Algorithms-Visualizer/#pathfinder\n\nGitHub Pages documentation: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site\n\n## Limitations and next steps\n\n- No saved boards or shareable state URLs yet.\n- Canvas content is not fully accessible to screen readers. Controls and keyboard painting are supported; a full nonvisual grid representation is future work.\n- Four-direction movement only. Diagonal movement needs a different distance heuristic and cost model.\n- Sorting snapshots trade memory for simple, reliable single-stepping.\n- Maze and shuffle outputs use `Math.random`; algorithm tests use a seeded generator for reproducibility.\n- Optional fonts come from Google Fonts; remove those two link elements for a completely local presentation.\n\nPossible extensions: side-by-side comparisons, bidirectional BFS, merge sort, seeded shareable boards, and local-storage persistence.\n\n## License\n\nMIT. See `LICENSE`."
+    },
+    {
+      "id": "guardiango-stay-connected",
+      "title": "GuardianGo",
+      "category": "AI / ML",
+      "description": "AI-powered personal safety companion combining real-time Geolocation tracking, journey safety check-in timers, missed check-in detection, and emergency trusted-contact alerts.",
+      "tags": [
+        "TypeScript",
+        "React",
+        "Vite",
+        "Tailwind CSS",
+        "Geolocation API",
+        "Gemini AI"
+      ],
+      "github": "https://github.com/gupta-aryan05/guardiango-stay-connected",
+      "demo": "https://journey-guardian-go.lovable.app",
+      "image": "",
+      "readme": "# 🛡️ GuardianGo\n\n### Your journey. Your check-in. Your safety.\n\nGuardianGo is an AI-powered personal safety companion designed to help people stay connected to their trusted contacts while travelling alone, commuting, or navigating unfamiliar situations.\n\nIt combines **real-time location, safety check-ins, emergency actions, and AI-assisted risk awareness** into a single safety-focused application.\n\n---\n\n## 🚨 Problem\n\nDuring a vulnerable situation, a person may not have enough time or ability to manually ask for help.\n\nTraditional safety apps often depend on the user pressing an SOS button.\n\n**GuardianGo focuses on the question:**\n\n> *What happens when the user cannot respond quickly?*\n\n---\n\n## 💡 Solution\n\nGuardianGo provides a safety journey system where users can:\n\n* Start a safety journey\n* Share their current location\n* Set a check-in timer\n* Confirm that they are safe\n* Detect missed check-ins\n* Access emergency actions\n* Share their last known location\n* Contact a trusted person\n* Use AI-powered safety intelligence\n\n---\n\n## ✨ Key Features\n\n### 🗺️ Safety Journey\n\n* Set destination\n* Select journey duration\n* Add a trusted contact\n* Track current location\n* Live safety countdown\n* Persistent journey state\n\n### 📍 Real-Time Location\n\n* Uses the browser's Geolocation API\n* Displays current latitude and longitude\n* Generates a Google Maps location link\n* Handles location permission errors\n\n### ⏱️ Safety Check-In\n\n* Live countdown timer\n* **I'm Safe** check-in\n* Timer resets after confirmation\n* Missed check-in detection\n\n### 🚨 Emergency Support\n\n* Emergency alert interface\n* Call trusted contact\n* Prepare SMS emergency message\n* Copy emergency message\n* Share last known location\n* Google Maps location access\n\n### 🤖 AI Safety Intelligence\n\nGuardianGo can be extended with AI-powered context analysis to evaluate signals such as:\n\n* Journey progress\n* Missed check-ins\n* Time of travel\n* Location context\n* User safety responses\n\nThe goal is to provide **context-aware safety recommendations**, rather than simply acting as an SOS button.\n\n---\n\n## 🔄 How It Works\n\n```text\nStart Journey\n      ↓\nSet Destination & Trusted Contact\n      ↓\nEnable Location\n      ↓\nSafety Countdown Starts\n      ↓\n      ├── User Checks In\n      │       ↓\n      │   Timer Resets\n      │\n      └── Check-In Missed\n              ↓\n       Emergency State\n              ↓\n     Trusted Contact Actions\n        ↓       ↓       ↓\n      Call     SMS    Location\n```\n\n---\n\n## 🧠 AI Vision\n\nFuture versions of GuardianGo can introduce:\n\n* AI-based risk assessment\n* Context-aware safety recommendations\n* Voice safety assistant\n* Smart check-ins\n* Hands-free safety activation\n* Discreet safety mode\n* Automatic escalation\n* Community safety reports\n* Offline safety support\n\nThe architecture is designed to allow these capabilities to be added without replacing the core safety journey.\n\n---\n\n## 🛠️ Technology\n\n* **React**\n* **TypeScript**\n* **Vite**\n* **Tailwind CSS**\n* **Browser Geolocation API**\n* **Browser Speech APIs**\n* **Local Storage**\n* **Gemini AI** for AI-powered features\n* **Google Maps** for location visualization\n\n---\n\n## 🔐 Safety & Privacy\n\nGuardianGo does not claim to automatically send emergency SMS/calls unless a real communication service confirms delivery.\n\nLocation information is handled through browser/device permissions and should only be shared when the user chooses to do so.\n\nGuardianGo is a safety-support tool and **not a replacement for emergency services**.\n\n---\n\n## 🚀 Getting Started\n\n### 1. Clone the repository\n\n```bash\ngit clone https://github.com/gupta-aryan05/GuardianGo.git\ncd GuardianGo\n```\n\n### 2. Install dependencies\n\n```bash\nnpm install\n```\n\n### 3. Start the development server\n\n```bash\nnpm run dev\n```\n\nThe application will be available locally through the URL shown by Vite.\n\n---\n\n## 🌍 Deployment\n\nGuardianGo can be deployed using platforms such as:\n\n* Google Cloud Run\n* Vercel\n* Netlify\n\nFor the hackathon, **Google Cloud Run** can be used for production deployment.\n\n---\n\n## 🎯 Hackathon\n\n**Theme:** Safety Net\n\nGuardianGo addresses personal safety by combining:\n\n> **Journey Monitoring + Location + Check-ins + AI + Emergency Support**\n\nThe goal is simple:\n\n### **Stay connected when it matters most.**\n\n---\n\n## 👨‍💻 Developer\n\n**Aryan Gupta**\n\nComputer Science Student | AI Enthusiast | Full-Stack Web Development\n\n---\n\n## 📄 License\n\nThis project was created as a hackathon project."
+    },
+    {
+      "id": "study-pilot-ai",
+      "title": "Study Pilot AI",
+      "category": "AI / ML",
+      "description": "AI-powered study planner built with React, Express.js, and Groq AI to organize subjects, generate intelligent weekly study plans, and track study schedules.",
+      "tags": [
+        "JavaScript",
+        "React",
+        "Express.js",
+        "Node.js",
+        "Groq AI",
+        "Vite"
+      ],
+      "github": "https://github.com/gupta-aryan05/Study-Pilot-AI",
+      "demo": "https://study-pilot-ai-rho.vercel.app",
+      "image": "",
+      "readme": "# 📚 Study Pilot AI\n\nStudy Pilot AI is an AI-powered study planner built using React, Express.js, and Groq AI. It helps students organize subjects, generate intelligent study plans, and manage their study schedule through a modern and responsive interface.\n\n## ✨ Features\n\n- 🤖 AI-powered weekly study planner\n- 📚 Add, edit and delete subjects\n- 🔍 Search subjects instantly\n- 📅 Personalized study schedule generation\n- 💾 Local storage support\n- 🎨 Modern responsive UI\n- ⚡ Fast and interactive dashboard\n\n## 🛠️ Tech Stack\n\n### Frontend\n- React.js\n- Vite\n- CSS3\n\n### Backend\n- Node.js\n- Express.js\n\n### AI\n- Groq API\n\n## 📂 Project Structure\n\n```\nStudy-Pilot-AI/\n│\n├── backend/\n│   ├── controllers/\n│   ├── routes/\n│   ├── server.js\n│   └── package.json\n│\n├── frontend/\n│   ├── src/\n│   ├── public/\n│   ├── package.json\n│   └── vite.config.js\n│\n└── README.md\n```\n\n## 🚀 Installation\n\n### Clone the repository\n\n```bash\ngit clone https://github.com/Insanee123/Study-Pilot-AI.git\n```\n\n### Navigate to the project\n\n```bash\ncd Study-Pilot-AI\n```\n\n### Install frontend dependencies\n\n```bash\ncd frontend\nnpm install\nnpm run dev\n```\n\n### Install backend dependencies\n\n```bash\ncd ../backend\nnpm install\nnpm start\n```\n\n## ⚙️ Environment Variables\n\nCreate a `.env` file inside the **backend** folder.\n\n```env\nGROQ_API_KEY=YOUR_API_KEY\nPORT=5000\n```\n\n## 📸 Screenshots\n\n### Landing Page\n\n_Add screenshot here_\n\n### Dashboard\n\n_Add screenshot here_\n\n## 🔮 Future Improvements\n\n- User Authentication\n- Cloud Database Integration\n- Progress Tracking\n- PDF Export\n- Calendar View\n- Study Analytics\n\n## 👨‍💻 Author\n\n**Aryan Gupta**\n\nGitHub:\nhttps://github.com/Insanee123\n\n---\n\n⭐ If you like this project, don't forget to star the repository!"
+    },
+    {
+      "id": "excuss-gen",
+      "title": "Excuss Gen",
+      "category": "AI / ML",
+      "description": "AI-powered web application built with React, TypeScript, Vite, and Tailwind CSS that generates natural, professional, and creative excuses for academic, office, medical, and meeting situations.",
+      "tags": [
+        "TypeScript",
+        "React",
+        "Vite",
+        "Tailwind CSS",
+        "AI"
+      ],
+      "github": "https://github.com/gupta-aryan05/excuss-gen",
+      "demo": "https://excuss-gen.lovable.app",
+      "image": "",
+      "readme": "# Excuss Gen – AI Excuse Generator\n\n## Overview\n\nExcuss Gen is an AI-powered web application that helps users generate natural, professional, and creative excuses for different real-life situations.\n\nThe application is designed to quickly generate excuses for school, college, work, meetings, family events, and personal situations using artificial intelligence.\n\n## Features\n\n- 🤖 AI-generated excuses\n- 🎓 Student excuses\n- 💼 Office & work excuses\n- 🏥 Medical & sick leave excuses\n- 📅 Meeting excuses\n- 📋 Copy to clipboard\n- 📱 Responsive design\n- ⚡ Fast and easy to use\n\n## Technologies Used\n\n- React\n- TypeScript\n- Vite\n- Tailwind CSS\n- AI API\n\n## Installation\n\n```bash\nnpm install\nnpm run dev\n```\n\n## Future Improvements\n\n- Multiple language support\n- Voice input\n- AI tone selection\n- Email-ready excuse generation\n- Excuse history\n\n## Author\n\nAryan Gupta"
+    },
+    {
+      "id": "sawra-care-hub",
+      "title": "Sawra Care Hub",
+      "category": "Web",
+      "description": "Modern TypeScript and React web application featured on GitHub with a live interactive preview.",
+      "tags": [
+        "TypeScript",
+        "React",
+        "Vite",
+        "Tailwind CSS"
+      ],
+      "github": "https://github.com/gupta-aryan05/sawra-care-hub",
+      "demo": "https://preview--sawra-smooth-orders.lovable.app/",
+      "image": "",
+      "readme": ""
+    }
+  ],
+  "certificates": [
+    {
+      "id": "claude-code-in-action",
+      "title": "Claude Code in action",
+      "issuer": "Claude Academy (Anthropic)",
+      "issueDate": "2026-12-17",
+      "credentialId": "059ce92fa242e937401dede9195fa2f0",
+      "verifyUrl": "https://academy.claude.com/verify/059ce92fa242e937401dede9195fa2f0",
+      "file": "/api/site/files/claude-code-in-action.png",
+      "fileType": "image"
+    },
+    {
+      "id": "1a75697b894b",
+      "title": "InnovaThon – Certificate of Participation",
+      "issuer": "Nimblux (Unstop)",
+      "issueDate": "",
+      "credentialId": "",
+      "verifyUrl": "",
+      "file": "/api/site/files/f916980be77b4c1eb497d433617df376.png",
+      "fileType": "image"
+    },
+    {
+      "id": "b8efaa9fecaa",
+      "title": "Space and Beyond: Ideathon 2026 (Shunya 2026)",
+      "issuer": "Netaji Subhash University of Technology (Unstop)",
+      "issueDate": "",
+      "credentialId": "",
+      "verifyUrl": "",
+      "file": "/api/site/files/98eab618f27b4d038b85ffdfd033fc81.png",
+      "fileType": "image"
+    },
+    {
+      "id": "e66f71f9a5a9",
+      "title": "CodeStorm 2026 – Certificate of Participation",
+      "issuer": "Dept. of CSE, MMEC × Unstop",
+      "issueDate": "",
+      "credentialId": "MMEC/26-27/S/015/95",
+      "verifyUrl": "",
+      "file": "/api/site/files/477a6c212f954ecb9d5c2ef9631a7a0e.png",
+      "fileType": "image"
+    },
+    {
+      "id": "20a8341a2c6a",
+      "title": "PromptWars x GDGoC MM(DU)",
+      "issuer": "Google Developer Groups on Campus, MM(DU)",
+      "issueDate": "2026-08-19",
+      "credentialId": "MMEC/26-27/A/004/66",
+      "verifyUrl": "",
+      "file": "/api/site/files/86652aad219043728a21c376fb2977cc.png",
+      "fileType": "image"
+    },
+    {
+      "id": "c81e800c76bc",
+      "title": "Data Analytics Job Simulation",
+      "issuer": "Deloitte (via Forage)",
+      "issueDate": "2026-12-17",
+      "credentialId": "6b23a73e70c06935393947b6",
+      "verifyUrl": "",
+      "file": "/api/site/files/247ca8feacad4d5c9c52761ebaab5ca4.png",
+      "fileType": "image"
+    },
+    {
+      "id": "712e5c110334",
+      "title": "Microsoft Documentation Lab Workshop",
+      "issuer": "Proto-X Vision, MM(DU) with Microsoft",
+      "issueDate": "2026-07-29",
+      "credentialId": "SOC/26-27/P/004",
+      "verifyUrl": "",
+      "file": "/api/site/files/fbf0c43d1d5545628131325cd99882f7.png",
+      "fileType": "image"
+    }
+  ],
+  "experience": [
+    {
+      "id": "placeholder-experience",
+      "placeholder": true,
+      "type": "Internship",
+      "title": "Role or achievement title",
+      "org": "Organisation",
+      "start": "",
+      "end": "",
+      "description": "Placeholder entry. Add internships, hackathons, workshops and achievements from /admin.",
+      "link": ""
+    }
+  ],
+  "messages": [
+    {
+      "id": "8a3b76e3d06c",
+      "name": "Aryan Gupta",
+      "email": "workaryan799@gmail.com",
+      "message": "hello lets connect",
+      "_created": 1797517804
+    }
+  ]
+}

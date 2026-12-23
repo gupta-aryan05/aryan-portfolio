@@ -1,0 +1,10 @@
+{
+  "name": "Aryan Gupta — Aspiring Applied AI Engineer and Developer",
+  "short_name": "Aryan Gupta",
+  "description": "Portfolio of Aryan Gupta, a B.Tech Computer Science student at MM University, Mullana, focused on AI, machine learning, data science and web development.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#221b3d",
+  "theme_color": "#221b3d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
