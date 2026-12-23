@@ -87,6 +87,17 @@ export const FALLBACK_PROJECTS: Project[] = [
     demo: "https://preview--sawra-smooth-orders.lovable.app/",
     image: "",
   },
+  {
+    id: "aryan-portfolio",
+    title: "Aryan Portfolio",
+    category: "Creative Web & 3D Motion",
+    description:
+      "My personal portfolio featuring a scroll-linked moonlit shrine canvas scene, a 4,570-particle 3D golden sphere, a depth-of-field repository gallery, and verified credentials.",
+    tags: ["React", "TypeScript", "Vite", "Tailwind CSS", "Canvas", "Motion"],
+    github: "https://github.com/gupta-aryan05/aryan-portfolio",
+    demo: "https://aryan-portfolio-navy.vercel.app",
+    image: "",
+  },
 ];
 
 export const FALLBACK_CERTS: Certificate[] = [

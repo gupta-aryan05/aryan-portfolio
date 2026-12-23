@@ -108,9 +108,10 @@ export function Nav({ settings }: { settings: Settings }) {
               ["02", "About me", "about"],
               ["03", "Motion lab", "motion-lab"],
               ["04", "Selected work", "projects"],
-              ["05", "The approach", "approach"],
-              ["06", "Certifications", "certifications"],
-              ["07", "Let's talk", "contact"],
+              ["05", "Depth gallery", "portfolio-showcase"],
+              ["06", "The approach", "approach"],
+              ["07", "Certifications", "certifications"],
+              ["08", "Let's talk", "contact"],
             ].map(([num, label, id]) => (
               <button
                 key={id}

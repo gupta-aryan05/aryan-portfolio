@@ -5,6 +5,7 @@ import { Nav } from "./sections/Nav";
 import { Hero } from "./sections/Hero";
 import { About } from "./sections/About";
 import { Projects } from "./sections/Projects";
+import { DepthGallery } from "./sections/DepthGallery";
 import { Approach } from "./sections/Approach";
 import { Certificates } from "./sections/Certificates";
 import { Contact } from "./sections/Contact";
@@ -77,6 +78,7 @@ function Site() {
           activeProject={activeProject}
           onSelect={setActiveProject}
         />
+        <DepthGallery />
         <Approach />
         <Certificates items={certs} />
         <Contact s={settings} />
