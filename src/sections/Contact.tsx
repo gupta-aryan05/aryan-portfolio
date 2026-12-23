@@ -1,35 +1,56 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { motion } from "motion/react";
-import { call, type Settings } from "../lib/data";
+import { API_ENABLED, call, type Settings } from "../lib/data";
 
 export function Contact({ s }: { s: Settings }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot for bots
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "err">("idle");
 
   const emailAddr = s.email || "workaryan599@gmail.com";
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
+    // Silent drop if bot filled the hidden honeypot field
+    if (website.trim()) {
+      setStatus("sent");
+      return;
+    }
+    const cleanName = name.trim().slice(0, 120);
+    const cleanEmail = email.trim().slice(0, 160);
+    const cleanMessage = message.trim().slice(0, 3000);
+    if (!cleanName || !cleanMessage || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setStatus("err");
+      return;
+    }
     setStatus("sending");
+
+    const openMailto = () => {
+      window.location.href = `mailto:${emailAddr}?subject=${encodeURIComponent(
+        `Portfolio inquiry from ${cleanName}`
+      )}&body=${encodeURIComponent(`${cleanMessage}\n\n— ${cleanName} (${cleanEmail})`)}`;
+      setStatus("sent");
+    };
+
+    if (!API_ENABLED) {
+      openMailto();
+      return;
+    }
+
     try {
-      await call("/messages", {
+      await call("/contact", {
         method: "POST",
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name: cleanName, email: cleanEmail, message: cleanMessage, website }),
       });
       setStatus("sent");
       setName("");
       setEmail("");
       setMessage("");
     } catch {
-      // Fallback to mailto so the user's message still goes through without the backend
-      window.location.href = `mailto:${emailAddr}?subject=${encodeURIComponent(
-        `Portfolio inquiry from ${name}`
-      )}&body=${encodeURIComponent(`${message}\n\n— ${name} (${email})`)}`;
-      setStatus("sent");
+      openMailto();
     }
   }
 
@@ -70,11 +91,23 @@ export function Contact({ s }: { s: Settings }) {
           className="mt-12 w-full max-w-xl border border-white/14 bg-[#070d0a]/65 p-6 text-left backdrop-blur-md md:p-8"
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {/* Hidden anti-spam honeypot field */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
             <label className="block">
               <span className="font-micro text-[9.5px] text-[#a5b0a2]">Name</span>
               <input
                 type="text"
                 required
+                maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
@@ -86,6 +119,7 @@ export function Contact({ s }: { s: Settings }) {
               <input
                 type="email"
                 required
+                maxLength={160}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
@@ -98,12 +132,18 @@ export function Contact({ s }: { s: Settings }) {
             <textarea
               required
               rows={3}
+              maxLength={3000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Tell me about the idea, role, or project..."
               className="mt-2 w-full resize-none border-b border-white/20 bg-transparent py-2 text-[14px] text-[#eef1e6] placeholder:text-white/25 focus:border-[#d1d9c4] focus:outline-none"
             />
           </label>
+          {status === "err" && (
+            <p className="mt-3 text-xs text-red-300">
+              Please enter your name, a valid email address, and a message.
+            </p>
+          )}
 
           <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
             <a

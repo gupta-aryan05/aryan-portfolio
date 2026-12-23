@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Award, X } from "lucide-react";
-import { fmtDate, type Certificate } from "../lib/data";
+import { fmtDate, safeHref, type Certificate } from "../lib/data";
 
 export function Certificates({ items }: { items: Certificate[] }) {
   const real = items.filter((c) => !c.placeholder);
@@ -83,11 +83,11 @@ export function Certificates({ items }: { items: Certificate[] }) {
                       ID: {selected.credentialId}
                     </p>
                   )}
-                  {selected.verifyUrl && (
+                  {safeHref(selected.verifyUrl) && (
                     <a
-                      href={selected.verifyUrl}
+                      href={safeHref(selected.verifyUrl)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="mt-3 inline-flex items-center gap-1.5 border border-[#d1d9c4]/40 px-3 py-1.5 font-micro text-[9.5px] text-[#e8eedf] transition-colors hover:border-[#d1d9c4] hover:bg-[#d1d9c4] hover:text-[#060b08]"
                     >
                       Verify credential <ArrowUpRight className="h-3 w-3" />

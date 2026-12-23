@@ -87,7 +87,8 @@ function Site() {
 }
 
 export default function App() {
-  return location.pathname.startsWith("/admin") ? (
+  const isDevAdmin = import.meta.env.DEV && location.pathname.startsWith("/admin");
+  return isDevAdmin ? (
     <div className="admin-shell min-h-screen">
       <Admin />
     </div>

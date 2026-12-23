@@ -1,14 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
 import { AsteriskMark } from "../components/AsteriskMark";
-import type { Settings } from "../lib/data";
+import { safeHref, type Settings } from "../lib/data";
 
 export function Footer({ settings }: { settings: Settings }) {
   const go = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
   const email = settings.email || "workaryan599@gmail.com";
-  const github = settings.github || "https://github.com/gupta-aryan05";
-  const linkedin = settings.linkedin || "https://www.linkedin.com/in/aryan-gupta-27403b37a/";
+  const github = safeHref(settings.github) || "https://github.com/gupta-aryan05";
+  const linkedin = safeHref(settings.linkedin) || "https://www.linkedin.com/in/aryan-gupta-27403b37a/";
 
   return (
     <footer className="relative z-20 border-t border-white/14 bg-[#030706]">
@@ -84,7 +84,7 @@ export function Footer({ settings }: { settings: Settings }) {
                 <a
                   href={linkedin}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 transition-colors hover:text-white"
                 >
                   LinkedIn <ArrowUpRight className="h-3 w-3 opacity-70" />
@@ -94,18 +94,10 @@ export function Footer({ settings }: { settings: Settings }) {
                 <a
                   href={github}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 transition-colors hover:text-white"
                 >
                   GitHub <ArrowUpRight className="h-3 w-3 opacity-70" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/admin"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-white"
-                >
-                  Admin <ArrowUpRight className="h-3 w-3 opacity-70" />
                 </a>
               </li>
             </ul>

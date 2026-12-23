@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpRight, ExternalLink, Github, X } from "lucide-react";
 import { motion } from "motion/react";
 import { ProjectVisual } from "../components/ProjectVisual";
-import type { Project } from "../lib/data";
+import { safeHref, type Project } from "../lib/data";
 
 export function Projects({
   items,
@@ -172,7 +172,7 @@ export function Projects({
             <a
               href="https://github.com/gupta-aryan05"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="group inline-flex items-center gap-3 font-micro text-[10px] text-[#dfe5d8]"
             >
               <span>All projects</span>
@@ -260,22 +260,22 @@ export function Projects({
                 </div>
 
                 <div className="mt-7 flex flex-wrap items-center gap-4 border-t border-white/12 pt-5">
-                  {activeProject.demo && (
+                  {safeHref(activeProject.demo) && (
                     <a
-                      href={activeProject.demo}
+                      href={safeHref(activeProject.demo)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 border border-[#d1d9c4] bg-[#d1d9c4] px-5 py-2.5 font-micro text-[10px] font-medium text-[#060b08] transition-colors hover:bg-white"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Live demo
                     </a>
                   )}
-                  {activeProject.github && (
+                  {safeHref(activeProject.github) && (
                     <a
-                      href={activeProject.github}
+                      href={safeHref(activeProject.github)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 border border-white/25 px-5 py-2.5 font-micro text-[10px] text-[#eef1e6] transition-colors hover:border-white hover:bg-white/5"
                     >
                       <Github className="h-3.5 w-3.5" />

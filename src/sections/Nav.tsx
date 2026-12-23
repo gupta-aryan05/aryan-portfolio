@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { AsteriskMark } from "../components/AsteriskMark";
-import type { Settings } from "../lib/data";
+import { safeHref, type Settings } from "../lib/data";
 
 export function Nav({ settings }: { settings: Settings }) {
   const [open, setOpen] = useState(false);
@@ -130,23 +130,20 @@ export function Nav({ settings }: { settings: Settings }) {
             <span>{settings.location || "Ambala, India"}</span>
             <div className="flex items-center gap-6">
               <a
-                href={settings.github || "https://github.com/gupta-aryan05"}
+                href={safeHref(settings.github) || "https://github.com/gupta-aryan05"}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="hover:text-white"
               >
                 GitHub ↗
               </a>
               <a
-                href={settings.linkedin || "https://www.linkedin.com/in/aryan-gupta-27403b37a/"}
+                href={safeHref(settings.linkedin) || "https://www.linkedin.com/in/aryan-gupta-27403b37a/"}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="hover:text-white"
               >
                 LinkedIn ↗
-              </a>
-              <a href="/admin" className="hover:text-white">
-                Admin ↗
               </a>
             </div>
           </div>

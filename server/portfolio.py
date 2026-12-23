@@ -1,7 +1,7 @@
 """Public portfolio content API + admin writes + file uploads.
 
-Reads are public. Writes need the admin key only when ADMIN_PASSWORD is set in
-the environment (server/.env); otherwise /admin is open, as chosen by the owner.
+Reads are public. Writes and /messages strictly REQUIRE ADMIN_PASSWORD to be
+set in the environment (fail-closed) and passed via X-Admin-Key.
 """
 
 from __future__ import annotations
@@ -13,10 +13,11 @@ import re
 import threading
 import time
 import uuid
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
 router = APIRouter(prefix="/api/site")
@@ -26,11 +27,41 @@ _DATA = _DIR / "portfolio_data.json"
 _UPLOADS = _DIR / "uploads"
 _UPLOADS.mkdir(exist_ok=True)
 _LOCK = threading.Lock()
+_CONTACT_HITS: dict[str, deque] = defaultdict(deque)
+_CONTACT_LIMIT, _CONTACT_WINDOW_S = 5, 600
 
 COLLECTIONS = {"projects", "certificates", "experience", "messages"}
 IMAGE_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
 ALLOWED_EXT = IMAGE_EXT | {"pdf"}
 MAX_UPLOAD = 15 * 1024 * 1024
+_URL_FIELDS = {"github", "demo", "verifyUrl", "link", "linkedin", "image", "file", "photo", "resume"}
+
+
+def _safe_url(raw: str) -> str:
+    s = raw.strip()
+    if not s:
+        return ""
+    if s.startswith("/") and not s.startswith("//"):
+        return s
+    if re.match(r"^https?://", s, re.IGNORECASE):
+        return s
+    raise HTTPException(400, "Only http://, https:// or relative URLs are allowed")
+
+
+def _verify_magic(ext: str, data: bytes) -> bool:
+    if len(data) < 12:
+        return False
+    if ext == "png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext in ("jpg", "jpeg"):
+        return data.startswith(b"\xff\xd8\xff")
+    if ext == "gif":
+        return data.startswith((b"GIF87a", b"GIF89a"))
+    if ext == "webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if ext == "pdf":
+        return data.startswith(b"%PDF-")
+    return False
 
 _DEFAULTS: dict[str, Any] = {
     "settings": {"email": "workaryan599@gmail.com", "github": "", "linkedin": "", "location": "", "photo": "", "resume": ""},
@@ -97,7 +128,9 @@ def _save(data: dict[str, Any]) -> None:
 
 def admin(x_admin_key: str | None = Header(default=None)) -> None:
     pw = os.environ.get("ADMIN_PASSWORD", "")
-    if pw and not hmac.compare_digest((x_admin_key or "").encode(), pw.encode()):
+    if not pw:
+        raise HTTPException(503, "admin API disabled: ADMIN_PASSWORD not configured")
+    if not hmac.compare_digest((x_admin_key or "").encode(), pw.encode()):
         raise HTTPException(401, "admin password required")
 
 
@@ -106,13 +139,17 @@ def _clean(body: dict[str, Any]) -> dict[str, Any]:
     for k, v in body.items():
         if k in ("id", "_created"):
             continue
+        key = str(k)[:40]
         if isinstance(v, str):
-            limit = 20000 if k == "readme" else 4000
-            out[str(k)[:40]] = v[:limit]
+            limit = 20000 if key == "readme" else 4000
+            val = v[:limit]
+            if key in _URL_FIELDS:
+                val = _safe_url(val)
+            out[key] = val
         elif isinstance(v, list):
-            out[str(k)[:40]] = [str(x)[:60] for x in v][:30]
+            out[key] = [str(x)[:60] for x in v][:30]
         elif isinstance(v, (bool, int, float)) or v is None:
-            out[str(k)[:40]] = v
+            out[key] = v
     return out
 
 
@@ -131,7 +168,15 @@ def get_settings() -> dict[str, Any]:
 def put_settings(body: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _load()
-        data["settings"] = {k: str(v)[:300] for k, v in body.items() if k in _DEFAULTS["settings"]}
+        cleaned: dict[str, str] = {}
+        for k, v in body.items():
+            if k not in _DEFAULTS["settings"]:
+                continue
+            val = str(v)[:300]
+            if k in _URL_FIELDS:
+                val = _safe_url(val)
+            cleaned[k] = val
+        data["settings"] = cleaned
         _save(data)
         return data["settings"]
 
@@ -144,6 +189,8 @@ async def upload(file: UploadFile = File(...)) -> dict[str, str]:
     content = await file.read(MAX_UPLOAD + 1)
     if len(content) > MAX_UPLOAD:
         raise HTTPException(413, "File is larger than 15 MB")
+    if not _verify_magic(ext, content):
+        raise HTTPException(400, "File content does not match its extension")
     name = f"{uuid.uuid4().hex}.{ext}"
     (_UPLOADS / name).write_bytes(content)
     return {"url": f"/api/site/files/{name}", "kind": "pdf" if ext == "pdf" else "image"}
@@ -153,21 +200,35 @@ async def upload(file: UploadFile = File(...)) -> dict[str, str]:
 def get_file(name: str):
     if not re.fullmatch(r"[a-f0-9]{32}\.[a-z]{3,4}", name):
         raise HTTPException(404, "not found")
-    path = _UPLOADS / name
-    if not path.is_file():
+    path = (_UPLOADS / name).resolve()
+    if not path.is_relative_to(_UPLOADS.resolve()) or not path.is_file():
         raise HTTPException(404, "not found")
-    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
+    headers = {
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if path.suffix.lower() == ".pdf":
+        headers["Content-Disposition"] = f'attachment; filename="{path.name}"'
+    return FileResponse(path, headers=headers)
 
 
 @router.post("/contact")
-def contact(body: dict[str, Any]) -> dict[str, bool]:
+def contact(body: dict[str, Any], request: Request) -> dict[str, bool]:
     if body.get("website"):
         return {"ok": True}
+    ip = request.client.host if request.client else "unknown"
+    now_t = time.monotonic()
+    q = _CONTACT_HITS[ip]
+    while q and now_t - q[0] > _CONTACT_WINDOW_S:
+        q.popleft()
+    if len(q) >= _CONTACT_LIMIT:
+        raise HTTPException(429, "Too many messages sent. Please try again later.")
     name = str(body.get("name", "")).strip()[:120]
     email = str(body.get("email", "")).strip()[:160]
     message = str(body.get("message", "")).strip()[:3000]
     if not name or not message or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(400, "Please fill in your name, a valid email and a message")
+    q.append(now_t)
     with _LOCK:
         data = _load()
         data["messages"].insert(

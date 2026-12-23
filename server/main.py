@@ -80,21 +80,28 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="app-server", lifespan=_lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="app-server", lifespan=_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
-# The web template is same-origin (Vite proxies /api; in prod this process
-# serves the SPA), so CORS never applies to it. The mobile template (Expo) runs
-# on another origin in the browser preview and on a phone: it authenticates
-# with `Authorization: Bearer` (see auth.py), never a cookie, so a wildcard
-# origin WITHOUT credentials is safe — the browser will not attach the session
-# cookie cross-site, and a bearer token has to be added on purpose.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+_cors_raw = os.environ.get("CORS_ORIGINS", "")
+_cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()] if _cors_raw else []
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization", "X-Admin-Key"],
+    )
+
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    return response
 
 
 @app.get("/api/health")
