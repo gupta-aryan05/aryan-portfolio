@@ -1,19 +1,22 @@
 import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export function initLenis() {
   const lenis = new Lenis({
-    lerp: 0.1,
+    lerp: 0.12,
     wheelMultiplier: 1,
     smoothWheel: true,
+    autoRaf: false,
   });
 
-  lenis.on("scroll", ScrollTrigger.update);
-  gsap.ticker.add((time) => lenis.raf(time * 1000));
-  gsap.ticker.lagSmoothing(0);
+  let raf = 0;
+  const loop = (time: number) => {
+    lenis.raf(time);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
 
-  return lenis;
+  return () => {
+    cancelAnimationFrame(raf);
+    lenis.destroy();
+  };
 }

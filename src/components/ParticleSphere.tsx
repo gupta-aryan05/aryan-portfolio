@@ -60,7 +60,7 @@ export function ParticleSphere() {
     const particles: OrbParticle[] = [];
 
     // 1. Fibonacci Sphere Shell (crisp dotted 3D globe matching motion.dev)
-    const shellCount = 2600;
+    const shellCount = 1650;
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < shellCount; i++) {
       const y = 1 - (i / (shellCount - 1)) * 2;
@@ -90,7 +90,7 @@ export function ParticleSphere() {
     }
 
     // 2. Signature Diagonal / Equatorial Luminous Energy Band slicing through the center
-    const coreCount = 1450;
+    const coreCount = 920;
     for (let i = 0; i < coreCount; i++) {
       const u = (rng() - 0.5) * 1.12; // horizontal length across core
       const v = (rng() - 0.5) * 0.22; // crisp ribbon thickness
@@ -120,7 +120,7 @@ export function ParticleSphere() {
     }
 
     // 3. Outer Stardust Halo dispersing off the rim (top-left & bottom)
-    const driftCount = 520;
+    const driftCount = 310;
     for (let i = 0; i < driftCount; i++) {
       const theta = rng() * Math.PI * 2;
       const phi = Math.acos(2 * rng() - 1);
@@ -155,7 +155,7 @@ export function ParticleSphere() {
       const rect = wrap.getBoundingClientRect();
       width = Math.max(300, rect.width);
       height = Math.max(360, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -205,8 +205,13 @@ export function ParticleSphere() {
 
     let raf = 0;
     let lastT = performance.now();
+    let visible = true;
 
     const frame = (now: number) => {
+      if (!visible) {
+        raf = 0;
+        return;
+      }
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
       const t = now * 0.001;
@@ -382,9 +387,23 @@ export function ParticleSphere() {
       raf = requestAnimationFrame(frame);
     };
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        const isIn = entries.some((e) => e.isIntersecting);
+        visible = isIn;
+        if (isIn && raf === 0) {
+          lastT = performance.now();
+          raf = requestAnimationFrame(frame);
+        }
+      },
+      { rootMargin: "120px" }
+    );
+    io.observe(wrap);
+
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
       ro.disconnect();
       canvas.removeEventListener("mousemove", onMove);
       canvas.removeEventListener("mouseleave", onLeave);
@@ -416,7 +435,7 @@ export function ParticleSphere() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-6 px-6 pb-8 md:px-10 md:pb-10">
           <div className="max-w-md">
             <p className="font-micro text-[9.5px] text-[#e2be82]/85">
-              Interactive Physics · 4,570 Particles
+              Interactive Physics · 2,880 Particles
             </p>
             <h3 className="mt-2.5 text-[clamp(1.7rem,3vw,2.5rem)] leading-[1.06] font-medium tracking-[-0.025em] text-[#f4f1ea]">
               Motion that feels{" "}

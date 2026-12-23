@@ -190,15 +190,12 @@ function drawShojiWindow(
   warmth = 0.88
 ) {
   ctx.save();
-  // Soft warm glow behind window
-  ctx.shadowColor = `rgba(255, 222, 165, ${0.55 * warmth})`;
-  ctx.shadowBlur = Math.max(8, w * 0.6);
-  const g = ctx.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, `rgba(242, 232, 198, ${warmth})`);
-  g.addColorStop(1, `rgba(208, 192, 152, ${warmth * 0.9})`);
-  ctx.fillStyle = g;
+  // Fast translucent halo (replaces expensive shadowBlur per frame)
+  const pad = Math.max(4, w * 0.28);
+  ctx.fillStyle = `rgba(255, 222, 165, ${(0.14 * warmth).toFixed(3)})`;
+  ctx.fillRect(x - pad, y - pad, w + pad * 2, h + pad * 2);
+  ctx.fillStyle = `rgba(232, 218, 178, ${(warmth * 0.94).toFixed(3)})`;
   ctx.fillRect(x, y, w, h);
-  ctx.shadowBlur = 0;
 
   // Delicate wood lattice mullions
   ctx.strokeStyle = "rgba(42, 34, 24, 0.42)";
@@ -610,7 +607,7 @@ export function ShrineScene({ word = "ARYAN" }: { word?: string }) {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1099,7 +1096,7 @@ export function ShrineScene({ word = "ARYAN" }: { word?: string }) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-0 h-full w-full will-change-transform"
     />
   );
 }

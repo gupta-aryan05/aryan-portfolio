@@ -21,7 +21,12 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
     try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
     throw new Error(String(msg));
   }
-  return res.status === 204 ? (undefined as T) : res.json();
+  if (res.status === 204) return undefined as T;
+  const ct = res.headers.get("content-type") ?? "";
+  if (!ct.includes("application/json")) {
+    throw new Error("Non-JSON response");
+  }
+  return res.json();
 }
 
 export function useCol<T>(col: Col) {

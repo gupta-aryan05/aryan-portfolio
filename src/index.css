@@ -20,7 +20,6 @@
 html {
   background-color: #060b08;
   color: #eef1e6;
-  scroll-behavior: smooth;
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
