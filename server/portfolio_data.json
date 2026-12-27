@@ -151,6 +151,26 @@
   ],
   "certificates": [
     {
+      "id": "google-make-it-happen-2027",
+      "title": "My 2027: Make It Happen Night",
+      "issuer": "Google Student Ambassador Program",
+      "issueDate": "2026-12-19",
+      "credentialId": "",
+      "verifyUrl": "",
+      "file": "/api/site/files/google-make-it-happen-2027.png",
+      "fileType": "image"
+    },
+    {
+      "id": "promptwars-macbease-jalandhar",
+      "title": "PromptWars x MacBease Jalandhar",
+      "issuer": "Google for Developers · H2S × MacBease",
+      "issueDate": "2026-12-10",
+      "credentialId": "",
+      "verifyUrl": "",
+      "file": "/api/site/files/promptwars-macbease.jpg",
+      "fileType": "image"
+    },
+    {
       "id": "claude-code-in-action",
       "title": "Claude Code in action",
       "issuer": "Claude Academy (Anthropic)",
