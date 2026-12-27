@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, ExternalLink, Github, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useEffect } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, ExternalLink, Github, X } from "lucide-react";
+import { motion } from "motion/react";
 import { ProjectVisual } from "../components/ProjectVisual";
 import { safeHref, type Project } from "../lib/data";
 
@@ -16,6 +16,7 @@ export function ProjectsPage({ items }: { items: Project[] }) {
   const [view, setView] = useState<"showcase" | "grid">("showcase");
   const [activeIdx, setActiveIdx] = useState(0);
   const [modal, setModal] = useState<Project | null>(null);
+  const dragStart = useRef<number | null>(null);
 
   const filtered = useMemo(
     () => (filter === "All work" ? real : real.filter((p) => p.category === filter)),
@@ -44,73 +45,108 @@ export function ProjectsPage({ items }: { items: Project[] }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <section className="relative z-10 mx-auto min-h-screen w-full max-w-[1600px] px-6 pt-32 pb-24 md:px-10 md:pt-36">
-      {/* Header matching screenshot */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-8">
-          <p className="font-micro mb-5 flex items-center gap-2 text-[10px] text-[#cfd6c6]/80">
-            <span>+</span>
-            <span>Ideas, taken further</span>
-          </p>
-          <h1 className="text-[clamp(2.9rem,6.5vw,5.4rem)] leading-[0.96] font-normal tracking-[-0.035em] text-[#eef1e6]">
-            Selected projects.
-          </h1>
-        </div>
-        <div className="lg:col-span-4 lg:pb-2">
-          <p className="max-w-xs text-[13.5px] leading-[1.65] text-[#c0c9ba] lg:ml-auto">
-            A look at the things I&rsquo;m building around applied AI, full-stack products,
-            algorithms, and interactive web systems.
-          </p>
-        </div>
-      </div>
-
-      {/* Filter & View Bar */}
-      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/14 pt-5 pb-10">
-        <span className="font-micro text-[10.5px] text-[#c7cfc0]/85">
-          Selected work / {pad(filtered.length)}
-        </span>
-
-        <div className="flex flex-wrap items-center gap-5">
-          <label className="flex items-center gap-2.5 text-[12px] text-[#9ea89b]">
-            <span>Explore</span>
-            <select
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setActiveIdx(0);
-              }}
-              className="cursor-pointer border border-white/18 bg-[#08100c]/90 px-3.5 py-2 text-[12.5px] text-[#eef1e6] outline-none hover:border-white/35"
+    <motion.section
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1600px] flex-col justify-between overflow-x-clip px-6 pt-32 pb-16 md:px-10 md:pt-36"
+    >
+      <div>
+        {/* Editorial Header matching screenshot */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.05 }}
+              className="font-micro mb-5 flex items-center gap-2 text-[10px] text-[#cfd6c6]/80"
             >
-              {categories.map((c) => (
-                <option key={c} value={c} className="bg-[#08100c]">
-                  {c}
+              <span>+</span>
+              <span>Ideas, taken further</span>
+            </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+              className="text-[clamp(2.9rem,6.6vw,5.6rem)] leading-[0.95] font-normal tracking-[-0.035em] text-[#eef1e6]"
+            >
+              Selected projects.
+            </motion.h1>
+          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.16 }}
+            className="lg:col-span-4 lg:pb-2"
+          >
+            <p className="max-w-xs text-[13.5px] leading-[1.65] text-[#c0c9ba] lg:ml-auto">
+              A look at the things I&rsquo;m building around applied AI, full-stack products,
+              algorithms, and interactive web systems. Different worlds. The same curiosity.
+            </p>
+          </motion.div>
+        </div>
+
+        {/* Hairline Filter & View Bar */}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/14 pt-5 pb-6">
+          <span className="font-micro text-[10.5px] text-[#c7cfc0]/85">
+            Selected work / {pad(filtered.length)}
+          </span>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <label className="flex items-center gap-2.5 text-[12px] text-[#9ea89b]">
+              <span>Explore</span>
+              <select
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setActiveIdx(0);
+                }}
+                className="cursor-pointer border border-white/18 bg-[#08100c]/90 px-3.5 py-2 text-[12.5px] text-[#eef1e6] outline-none hover:border-white/35"
+              >
+                {categories.map((c) => (
+                  <option key={c} value={c} className="bg-[#08100c]">
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-2.5 text-[12px] text-[#9ea89b]">
+              <span>View</span>
+              <select
+                value={view}
+                onChange={(e) => setView(e.target.value as "showcase" | "grid")}
+                className="cursor-pointer border border-white/18 bg-[#08100c]/90 px-3.5 py-2 text-[12.5px] text-[#eef1e6] outline-none hover:border-white/35"
+              >
+                <option value="showcase" className="bg-[#08100c]">
+                  Showcase
                 </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex items-center gap-2.5 text-[12px] text-[#9ea89b]">
-            <span>View</span>
-            <select
-              value={view}
-              onChange={(e) => setView(e.target.value as "showcase" | "grid")}
-              className="cursor-pointer border border-white/18 bg-[#08100c]/90 px-3.5 py-2 text-[12.5px] text-[#eef1e6] outline-none hover:border-white/35"
-            >
-              <option value="showcase" className="bg-[#08100c]">
-                Showcase
-              </option>
-              <option value="grid" className="bg-[#08100c]">
-                Grid
-              </option>
-            </select>
-          </label>
+                <option value="grid" className="bg-[#08100c]">
+                  Grid
+                </option>
+              </select>
+            </label>
+          </div>
         </div>
       </div>
 
-      {/* GPU-Smooth 3D Fanned Showcase Deck (zero blur filter lag) */}
+      {/* Exact Curved 3D Perspective Fan Deck (60fps transform+opacity, ZERO blur lag!) */}
       {view === "showcase" ? (
-        <div className="relative flex flex-col items-center">
-          <div className="relative flex h-[430px] w-full items-center justify-center overflow-hidden sm:h-[460px]">
+        <div
+          className="relative mt-4 flex flex-col items-center select-none"
+          onPointerDown={(e) => {
+            dragStart.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            if (dragStart.current === null) return;
+            const dx = e.clientX - dragStart.current;
+            dragStart.current = null;
+            if (Math.abs(dx) > 45 && filtered.length > 1) {
+              step(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
+          <div className="relative flex h-[430px] w-full items-end justify-center overflow-visible sm:h-[470px]">
             {filtered.map((proj, idx) => {
               const n = filtered.length;
               let diff = idx - safeIdx;
@@ -120,55 +156,75 @@ export function ProjectsPage({ items }: { items: Project[] }) {
               if (abs > 3) return null;
 
               const isCenter = diff === 0;
-              const tx = diff * 185;
-              const scale = isCenter ? 1 : Math.max(0.7, 0.9 - abs * 0.08);
-              const opacity = isCenter ? 1 : Math.max(0.32, 0.88 - abs * 0.22);
-              const zIndex = 20 - abs * 3;
-              const rotY = diff * -6;
+              // Exact curved fan spacing mirroring screenshot: center tall & crisp, neighbors tuck smoothly
+              const tx = diff * 218;
+              const ty = isCenter ? 0 : 18 + abs * 18;
+              const scale = isCenter ? 1 : Math.max(0.74, 0.92 - abs * 0.065);
+              const rotY = diff * -7;
+              const opacity = isCenter ? 1 : Math.max(0.55, 0.94 - abs * 0.13);
+              const zIndex = 30 - abs * 5;
 
               return (
-                <button
+                <motion.button
                   key={proj.id}
                   type="button"
+                  initial={{ opacity: 0, y: 90, scale: 0.85 }}
+                  animate={{
+                    opacity,
+                    x: tx,
+                    y: ty,
+                    scale,
+                    rotateY: rotY,
+                  }}
+                  transition={{
+                    duration: 0.65,
+                    delay: isCenter ? 0.08 : 0.1 + abs * 0.05,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                   onClick={() => (isCenter ? setModal(proj) : setActiveIdx(idx))}
                   style={{
-                    transform: `translate3d(${tx}px, ${abs * 12}px, 0) perspective(1100px) rotateY(${rotY}deg) scale(${scale})`,
-                    opacity,
                     zIndex,
+                    transformPerspective: 1200,
                   }}
-                  className="group absolute flex h-[390px] w-[300px] cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/18 bg-[#0b130f] text-left shadow-2xl shadow-black/70 transition-[transform,opacity,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform hover:border-white/40 sm:h-[420px] sm:w-[360px]"
+                  className={`group absolute bottom-0 flex h-[390px] w-[300px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-[#0b130f] text-left shadow-[0_28px_70px_rgba(0,0,0,0.75)] will-change-transform sm:h-[430px] sm:w-[370px] ${
+                    isCenter
+                      ? "border-white/40 hover:border-white/70"
+                      : "border-white/15 hover:border-white/35"
+                  }`}
                 >
-                  <div className="relative h-[68%] w-full overflow-hidden border-b border-white/12">
+                  {/* Top visual window */}
+                  <div className="relative h-[74%] w-full overflow-hidden border-b border-white/12">
                     <ProjectVisual project={proj} />
-                    <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[9.5px] text-white/90 backdrop-blur-xs">
+                    <span className="absolute top-3 left-3 rounded-full bg-black/72 px-2.5 py-1 font-mono text-[9.5px] font-medium text-white backdrop-blur-xs">
                       {pad(idx + 1)} / {pad(n)}
                     </span>
-                    <span className="circle-arrow !h-9 !w-9 absolute right-3 bottom-3 text-white">
+                    <span className="circle-arrow !h-9 !w-9 absolute right-3 bottom-3 !border-white/45 !bg-black/60 text-white">
                       <ArrowUpRight className="h-4 w-4" />
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-5">
+                  {/* Crisp bottom dark strip matching screenshot */}
+                  <div className="flex flex-1 flex-col justify-between bg-[#0a120e] px-5 py-4">
                     <div>
                       <p className="font-micro text-[9px] text-[#aeb8a9]">{proj.category}</p>
-                      <h3 className="mt-1.5 text-2xl font-medium tracking-tight text-[#f2f4ec]">
+                      <h3 className="mt-1 truncate text-[22px] font-medium tracking-tight text-[#f2f4ec]">
                         {proj.title}
                       </h3>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[9.5px] text-[#8c978a]">
+                      <span className="font-mono text-[9px] text-[#838e80]">
                         {proj.tags.slice(0, 2).join(" · ")}
                       </span>
                       <span className="h-1.5 w-1.5 rounded-full bg-[#d1d9c4]" />
                     </div>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
 
           {filtered.length > 1 && (
-            <div className="mt-4 flex items-center gap-4">
+            <div className="mt-8 flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => step(-1)}
@@ -192,7 +248,7 @@ export function ProjectsPage({ items }: { items: Project[] }) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((proj, idx) => (
             <button
               key={proj.id}
@@ -206,7 +262,7 @@ export function ProjectsPage({ items }: { items: Project[] }) {
                 </span>
                 <ArrowUpRight className="h-4 w-4 text-[#d6ddcf]/80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
-              <div className="h-[190px] w-full overflow-hidden border-b border-white/12">
+              <div className="h-[210px] w-full overflow-hidden border-b border-white/12">
                 <ProjectVisual project={proj} />
               </div>
               <div className="p-5">
@@ -293,6 +349,6 @@ export function ProjectsPage({ items }: { items: Project[] }) {
           </div>,
           document.body
         )}
-    </section>
+    </motion.section>
   );
 }
